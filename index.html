@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Salt Productions — Creative Asset Approval Demo</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap');
+
+  :root{
+    --ink:#1c2024;
+    --paper:#fbfaf7;
+    --paper-dim:#f1efe9;
+    --line:#dcd8cd;
+    --rust:#b5502f;
+    --rust-dim:#e8d2c5;
+    --moss:#4c6b4f;
+    --moss-dim:#dbe5d4;
+    --slate:#5a6470;
+    --amber:#a9762f;
+    --amber-dim:#f0e2c8;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--paper);
+    color:var(--ink);
+    font-family:'IBM Plex Sans',sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .frame{
+    max-width:920px;
+    margin:0 auto;
+    padding:40px 32px 60px;
+  }
+  .masthead{
+    display:flex;
+    justify-content:space-between;
+    align-items:baseline;
+    border-bottom:2px solid var(--ink);
+    padding-bottom:14px;
+    margin-bottom:28px;
+  }
+  .masthead h1{
+    font-size:20px;
+    font-weight:600;
+    margin:0;
+    letter-spacing:0.01em;
+  }
+  .masthead .tag{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    color:var(--slate);
+    text-transform:uppercase;
+    letter-spacing:0.08em;
+  }
+  .lede{
+    font-size:14px;
+    color:var(--slate);
+    max-width:640px;
+    margin-bottom:36px;
+    line-height:1.6;
+  }
+
+  .rail{
+    display:grid;
+    grid-template-columns:repeat(5,1fr);
+    gap:0;
+    margin-bottom:8px;
+  }
+  .stage{
+    text-align:center;
+    padding:10px 4px;
+    border-bottom:3px solid var(--line);
+    font-family:'IBM Plex Mono',monospace;
+    font-size:10.5px;
+    text-transform:uppercase;
+    letter-spacing:0.04em;
+    color:var(--slate);
+    transition:border-color .3s, color .3s;
+  }
+  .stage.active{ border-color:var(--rust); color:var(--rust); font-weight:500; }
+  .stage.done{ border-color:var(--moss); color:var(--moss); }
+
+  .stagebox{
+    background:#fff;
+    border:1px solid var(--line);
+    border-radius:3px;
+    min-height:340px;
+    padding:32px;
+    position:relative;
+    overflow:hidden;
+  }
+
+  .panel{ display:none; animation:rise .4s ease; }
+  .panel.show{ display:block; }
+  @keyframes rise{ from{opacity:0; transform:translateY(6px);} to{opacity:1; transform:translateY(0);} }
+
+  .step-label{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    color:var(--rust);
+    text-transform:uppercase;
+    letter-spacing:0.06em;
+    margin-bottom:6px;
+  }
+  .step-title{
+    font-size:18px;
+    font-weight:600;
+    margin:0 0 18px;
+  }
+
+  /* Stage 1: upload */
+  .filecard{
+    border:1px solid var(--line);
+    border-radius:3px;
+    padding:18px 20px;
+    background:var(--paper-dim);
+    max-width:480px;
+    cursor:pointer;
+    transition:border-color .2s, transform .2s;
+  }
+  .filecard:hover{ border-color:var(--rust); transform:translateX(2px); }
+  .filecard.matched-pulse{ border-color:var(--rust); animation:pulse-once .9s ease; }
+  @keyframes pulse-once{ 0%{ box-shadow:0 0 0 0 rgba(181,80,47,0.25); } 100%{ box-shadow:0 0 0 8px rgba(181,80,47,0); } }
+  .filecard .fname{ font-size:13.5px; font-weight:600; }
+  .filecard .floc{ font-size:12.5px; color:var(--slate); margin-top:4px; }
+  .deck-chip{
+    display:inline-flex; align-items:center; gap:6px;
+    border:1px solid var(--amber-dim); background:var(--amber-dim);
+    color:#7a5a1f; font-family:'IBM Plex Mono',monospace; font-size:10.5px;
+    padding:3px 8px; border-radius:3px; margin-top:10px;
+  }
+  .hint{ font-size:12px; color:var(--slate); margin-top:14px; }
+
+  /* Stage 2: routing */
+  .route-grid{
+    display:grid;
+    grid-template-columns:140px 1fr;
+    gap:10px 16px;
+    font-size:13px;
+    max-width:520px;
+  }
+  .route-grid .k{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    color:var(--slate);
+    text-transform:uppercase;
+    letter-spacing:0.03em;
+    padding-top:2px;
+  }
+  .route-grid .v{ font-weight:500; opacity:0; transform:translateX(-4px); transition:opacity .3s, transform .3s; }
+  .route-grid .v.in{ opacity:1; transform:translateX(0); }
+
+  .match-row{ display:flex; align-items:center; gap:18px; margin:18px 0 0; }
+  .match-card{
+    border:1px solid var(--line); border-radius:3px; padding:14px 16px;
+    width:220px; background:var(--paper-dim);
+  }
+  .match-card.target{ border-color:var(--moss); background:var(--moss-dim); }
+  .match-card .cardlabel{ font-family:'IBM Plex Mono',monospace; font-size:10px; color:var(--slate); text-transform:uppercase; }
+  .match-card .cardtitle{ font-size:13.5px; font-weight:600; margin-top:4px; }
+  .match-arrow{ font-family:'IBM Plex Mono',monospace; font-size:11px; color:var(--moss); white-space:nowrap; }
+
+  /* Stage 3: approver decision */
+  .approver-slack{
+    border:1px solid var(--line); border-radius:3px; background:var(--paper-dim);
+    max-width:480px; padding:0; overflow:hidden; margin-bottom:18px;
+  }
+  .approver-slack .head{
+    background:#2c2f33; color:#f0efe9; font-family:'IBM Plex Mono',monospace;
+    font-size:11px; padding:8px 14px; letter-spacing:0.03em;
+  }
+  .approver-slack .body{ padding:14px 16px; font-size:13px; }
+  .decision-buttons{ display:flex; gap:10px; padding:0 16px 16px; }
+  .dbtn{
+    font-family:'IBM Plex Mono',monospace; font-size:11px; text-transform:uppercase;
+    letter-spacing:0.03em; padding:8px 14px; border-radius:2px; cursor:pointer;
+    border:1px solid var(--line); background:#fff; transition:opacity .15s;
+  }
+  .dbtn:hover{ opacity:.75; }
+  .dbtn.approve{ border-color:var(--moss); color:#2f4a31; }
+  .dbtn.changes{ border-color:var(--amber); color:#7a5a1f; }
+  .dbtn.escalate{ border-color:var(--rust); color:#7a3a22; }
+  .decision-note{ font-size:12px; color:var(--slate); }
+
+  /* Stage 4: SLA */
+  .sla-track{ height:10px; background:var(--paper-dim); border:1px solid var(--line); border-radius:5px; max-width:480px; overflow:hidden; margin:18px 0 10px; }
+  .sla-fill{ height:100%; background:var(--moss); width:0%; transition:width 1.1s cubic-bezier(.2,.8,.2,1); }
+  .sla-fill.over{ background:var(--rust); }
+  .sla-labels{ display:flex; justify-content:space-between; font-family:'IBM Plex Mono',monospace; font-size:11px; color:var(--slate); max-width:480px; }
+  .verdict{
+    margin-top:22px; padding:14px 16px; border-radius:3px; font-size:13.5px;
+    border:1px solid var(--line); max-width:480px; opacity:0; transition:opacity .4s;
+  }
+  .verdict.in{ opacity:1; }
+  .verdict.alert{ border-color:var(--rust-dim); background:var(--rust-dim); color:#7a3a22; }
+  .verdict.clear{ border-color:var(--moss-dim); background:var(--moss-dim); color:#2f4a31; }
+  .verdict.warn{ border-color:var(--amber-dim); background:var(--amber-dim); color:#7a5a1f; }
+
+  /* Stage 5: outcome */
+  .outcome-slack{
+    border:1px solid var(--line); border-radius:3px; background:var(--paper-dim);
+    max-width:480px; padding:0; overflow:hidden;
+  }
+  .outcome-slack .head{
+    background:#2c2f33; color:#f0efe9; font-family:'IBM Plex Mono',monospace;
+    font-size:11px; padding:8px 14px; letter-spacing:0.03em;
+  }
+  .outcome-slack .body{ padding:14px 16px; font-size:13px; }
+  .outcome-slack .body b{ font-weight:600; }
+  .lock-badge{
+    display:inline-flex; align-items:center; gap:6px; margin-top:10px;
+    font-family:'IBM Plex Mono',monospace; font-size:10.5px;
+    border:1px solid var(--moss-dim); background:var(--moss-dim); color:#2f4a31;
+    padding:3px 8px; border-radius:3px;
+  }
+  .ledger-confirm{ font-size:12.5px; color:var(--slate); margin-top:14px; }
+
+  .controls{
+    display:flex; justify-content:space-between; align-items:center;
+    margin-top:18px;
+  }
+  button{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:12px;
+    text-transform:uppercase;
+    letter-spacing:0.04em;
+    background:var(--ink);
+    color:var(--paper);
+    border:none;
+    padding:11px 22px;
+    border-radius:2px;
+    cursor:pointer;
+    transition:opacity .15s;
+  }
+  button:hover{ opacity:0.82; }
+  button.ghost{
+    background:none;
+    color:var(--slate);
+    border:1px solid var(--line);
+  }
+  button:disabled{ opacity:0.35; cursor:default; }
+  .progress-note{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:10.5px;
+    color:var(--slate);
+  }
+
+  .toggle-scenario{
+    display:flex; gap:8px; margin-bottom:28px; align-items:center; flex-wrap:wrap;
+  }
+  .toggle-scenario span{ font-size:12px; color:var(--slate); }
+  .toggle-scenario button{
+    background:none; color:var(--ink); border:1px solid var(--line);
+    font-size:11px; padding:7px 14px;
+  }
+  .toggle-scenario button.sel{
+    background:var(--ink); color:var(--paper); border-color:var(--ink);
+  }
+
+  @media (max-width:640px){
+    .rail{ grid-template-columns:repeat(5,1fr); }
+    .stage{ font-size:9px; }
+    .route-grid{ grid-template-columns:110px 1fr; }
+    .decision-buttons{ flex-wrap:wrap; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+
+  <div class="masthead">
+    <h1>Creative asset &amp; fabrication approvals</h1>
+    <span class="tag">Workflow 03 — Demo</span>
+  </div>
+  <p class="lede">Most of this workflow runs on its own — hit run and it uploads, routes, and notifies the approver automatically. It pauses for exactly one thing: the approver's decision. Choose Approve, Request changes, or Escalate, and the rest plays out from there.</p>
+
+  <div class="toggle-scenario">
+    <span>Scenario:</span>
+    <button id="scn-graphics" class="sel" onclick="setScenario('graphics')">Graphics deck</button>
+    <button id="scn-fab" onclick="setScenario('fab')">Fabrication spec</button>
+  </div>
+
+  <div class="rail" id="rail"></div>
+
+  <div class="stagebox" id="stagebox">
+
+    <div class="panel show" id="panel-0">
+      <div class="step-label">Trigger</div>
+      <div class="step-title">Deck uploaded</div>
+      <div class="filecard" id="filecard">
+        <div class="fname" id="file-name">Bridgets_WrapParty_GraphicsConcepts_v3.pdf</div>
+        <div class="floc" id="file-loc">Drive — /SP-2026-019 Bridgets Wrap Party/Graphics/Approvals</div>
+        <div class="deck-chip" id="deck-chip">&#128196; Graphics concept deck</div>
+      </div>
+      <div class="hint">Press run — upload, routing, and notification happen automatically.</div>
+    </div>
+
+    <div class="panel" id="panel-1">
+      <div class="step-label">Routing</div>
+      <div class="step-title">Identifying deck type and approver</div>
+      <div class="route-grid" id="route-grid">
+        <div class="k">Detected via</div><div class="v" data-d="0" id="route-via">Folder path: /Graphics/Approvals</div>
+        <div class="k">Deck type</div><div class="v" data-d="150" id="route-type">Graphics concept</div>
+        <div class="k">Approver</div><div class="v" data-d="300" id="route-approver">Dana Okafor — Creative Director</div>
+      </div>
+      <div class="match-row">
+        <div class="match-card">
+          <div class="cardlabel">Uploaded deck</div>
+          <div class="cardtitle" id="route-deck-name">Graphics Concepts v3</div>
+        </div>
+        <div class="match-arrow">routed to &#8594;</div>
+        <div class="match-card target">
+          <div class="cardlabel">Approver</div>
+          <div class="cardtitle" id="route-approver-card">Dana Okafor</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel" id="panel-2">
+      <div class="step-label">Approver notified</div>
+      <div class="step-title">Slack approval request sent</div>
+      <div class="approver-slack">
+        <div class="head" id="slack-channel-1">#sp-2026-019-bridgets-wrap &middot; salt-automations</div>
+        <div class="body" id="approver-body">
+          <b>Approval needed — Graphics Concepts v3</b><br>
+          Uploaded by Melody Kellis. Review the deck and choose an action below.<br><br>
+          <a href="#" style="color:#b5502f;">Open deck in Drive</a>
+        </div>
+        <div class="decision-buttons">
+          <div class="dbtn approve" onclick="decide('approve')">Approve</div>
+          <div class="dbtn changes" onclick="decide('changes')">Request changes</div>
+          <div class="dbtn escalate" onclick="decide('escalate')">Escalate</div>
+        </div>
+      </div>
+      <div class="decision-note">This is the one human checkpoint in the workflow — everything else runs on its own. Click a button to continue.</div>
+    </div>
+
+    <div class="panel" id="panel-3">
+      <div class="step-label">SLA tracking</div>
+      <div class="step-title" id="sla-title">Monitoring response time</div>
+      <div class="sla-labels"><span>SLA window: <b>48 hours</b></span><span id="sla-elapsed-label">Elapsed: —</span></div>
+      <div class="sla-track"><div class="sla-fill" id="sla-fill"></div></div>
+      <div class="verdict" id="sla-verdict"></div>
+    </div>
+
+    <div class="panel" id="panel-4">
+      <div class="step-label">Outcome</div>
+      <div class="step-title" id="outcome-title">Deck approved and locked</div>
+      <div class="outcome-slack">
+        <div class="head" id="slack-channel-2">#sp-2026-019-bridgets-wrap &middot; salt-automations</div>
+        <div class="body" id="outcome-body"></div>
+      </div>
+      <div class="ledger-confirm" id="ledger-confirm"></div>
+    </div>
+
+  </div>
+
+  <div class="controls">
+    <span class="progress-note" id="progress-note">Ready</span>
+    <div style="display:flex; gap:10px;">
+      <button class="ghost" id="reset-btn" onclick="reset()">Restart</button>
+      <button id="next-btn" onclick="runUntilDecision()">Run workflow &#8594;</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const stages = ["Upload","Route","Decide","SLA","Outcome"];
+const rail = document.getElementById('rail');
+stages.forEach((s,i)=>{
+  const d = document.createElement('div');
+  d.className = 'stage'; d.id = 'stage-'+i;
+  d.textContent = (i+1)+'. '+s;
+  rail.appendChild(d);
+});
+
+let current = 0;
+let scenario = 'graphics';
+let decision = null;
+let running = false;
+
+function setScenario(s){
+  scenario = s;
+  document.getElementById('scn-graphics').classList.toggle('sel', s==='graphics');
+  document.getElementById('scn-fab').classList.toggle('sel', s==='fab');
+  if (s === 'fab'){
+    document.getElementById('file-name').textContent = 'Bridgets_WrapParty_StagingFabSpec_v2.pdf';
+    document.getElementById('file-loc').textContent = 'Drive — /SP-2026-019 Bridgets Wrap Party/Fabrication/Approvals';
+    document.getElementById('deck-chip').innerHTML = '&#128196; Fabrication spec';
+    document.getElementById('route-via').textContent = 'Folder path: /Fabrication/Approvals';
+    document.getElementById('route-type').textContent = 'Fabrication spec';
+    document.getElementById('route-approver').textContent = 'Marcus Reyes — Production Lead';
+    document.getElementById('route-deck-name').textContent = 'Staging Fab Spec v2';
+    document.getElementById('route-approver-card').textContent = 'Marcus Reyes';
+  } else {
+    document.getElementById('file-name').textContent = 'Bridgets_WrapParty_GraphicsConcepts_v3.pdf';
+    document.getElementById('file-loc').textContent = 'Drive — /SP-2026-019 Bridgets Wrap Party/Graphics/Approvals';
+    document.getElementById('deck-chip').innerHTML = '&#128196; Graphics concept deck';
+    document.getElementById('route-via').textContent = 'Folder path: /Graphics/Approvals';
+    document.getElementById('route-type').textContent = 'Graphics concept';
+    document.getElementById('route-approver').textContent = 'Dana Okafor — Creative Director';
+    document.getElementById('route-deck-name').textContent = 'Graphics Concepts v3';
+    document.getElementById('route-approver-card').textContent = 'Dana Okafor';
+  }
+  reset();
+}
+
+function updateRail(label){
+  stages.forEach((s,i)=>{
+    const el = document.getElementById('stage-'+i);
+    el.classList.remove('active','done');
+    if (i < current) el.classList.add('done');
+    if (i === current) el.classList.add('active');
+  });
+  document.getElementById('progress-note').textContent = label || ('Stage '+(current+1)+' of 5 — '+stages[current]);
+}
+
+function showPanel(i){
+  for (let p=0; p<5; p++){
+    document.getElementById('panel-'+p).classList.toggle('show', p===i);
+  }
+}
+
+function runRouting(){
+  document.querySelectorAll('#route-grid .v').forEach(v=>v.classList.remove('in'));
+  document.querySelectorAll('#route-grid .v').forEach(v=>{
+    const delay = parseInt(v.dataset.d,10);
+    setTimeout(()=>v.classList.add('in'), delay);
+  });
+}
+
+function decide(d){
+  if (current !== 2) return;
+  decision = d;
+  document.querySelectorAll('.dbtn').forEach(b=>b.style.opacity = 0.4);
+  event.target.style.opacity = 1;
+  event.target.style.fontWeight = '500';
+  runAfterDecision();
+}
+
+function runSLA(){
+  const fill = document.getElementById('sla-fill');
+  const verdict = document.getElementById('sla-verdict');
+  const elapsedLabel = document.getElementById('sla-elapsed-label');
+  fill.style.width = '0%';
+  fill.classList.remove('over');
+  verdict.classList.remove('in','alert','clear','warn');
+
+  let elapsed, pct, withinSLA;
+  if (decision === 'approve'){ elapsed = '6 hours'; pct = 12.5; withinSLA = true; }
+  else if (decision === 'changes'){ elapsed = '14 hours'; pct = 29; withinSLA = true; }
+  else { elapsed = '52 hours'; pct = 100; withinSLA = false; }
+
+  elapsedLabel.innerHTML = 'Elapsed: <b>'+elapsed+'</b>';
+  setTimeout(()=>{
+    fill.style.width = pct+'%';
+    fill.classList.toggle('over', !withinSLA);
+  }, 80);
+
+  setTimeout(()=>{
+    if (!withinSLA){
+      verdict.classList.add('alert');
+      verdict.innerHTML = '<b>SLA exceeded</b> — no action taken within 48 hours. Automated reminder sent, project manager cc\'d.';
+    } else if (decision === 'changes'){
+      verdict.classList.add('warn');
+      verdict.innerHTML = '<b>Actioned within SLA</b> — approver requested changes. Status written back as "revision requested."';
+    } else {
+      verdict.classList.add('clear');
+      verdict.innerHTML = '<b>Actioned within SLA</b> — approver responded well inside the 48-hour window.';
+    }
+    verdict.classList.add('in');
+  }, 500);
+}
+
+function showOutcome(){
+  const body = document.getElementById('outcome-body');
+  const confirm = document.getElementById('ledger-confirm');
+  const title = document.getElementById('outcome-title');
+  const approverName = scenario === 'fab' ? 'Marcus Reyes' : 'Dana Okafor';
+  const deckName = scenario === 'fab' ? 'Staging Fab Spec v2' : 'Graphics Concepts v3';
+
+  if (decision === 'approve'){
+    title.textContent = 'Deck approved and locked';
+    body.innerHTML = '<b>Approved — '+deckName+'</b><br>'+approverName+' approved the deck. Vendor notified, Drive version locked with timestamped record.<br><div class="lock-badge">&#128274; Locked v3 &middot; '+new Date().toLocaleDateString()+'</div>';
+    confirm.textContent = 'Firestore status: approved. Asana task synced. No further action required.';
+  } else if (decision === 'changes'){
+    title.textContent = 'Revisions requested';
+    body.innerHTML = '<b>Changes requested — '+deckName+'</b><br>'+approverName+' requested revisions. Uploader notified to submit a new version, which restarts this workflow.';
+    confirm.textContent = 'Firestore status: revision requested. Asana task updated, not closed.';
+  } else {
+    title.textContent = 'Escalated past SLA';
+    body.innerHTML = '<b>Escalated — '+deckName+'</b><br>No response from '+approverName+' within 48 hours. Reminder sent, project manager cc\'d for visibility.';
+    confirm.textContent = 'Firestore status: pending, flagged overdue. Awaiting approver or PM intervention.';
+  }
+}
+
+function wait(ms){ return new Promise(r => setTimeout(r, ms)); }
+
+async function runUntilDecision(){
+  if (running) return;
+  running = true;
+  const btn = document.getElementById('next-btn');
+  btn.disabled = true;
+  btn.textContent = 'Running…';
+
+  reset(true);
+  await wait(300);
+
+  current = 0;
+  document.getElementById('filecard').classList.add('matched-pulse');
+  updateRail('Stage 1 of 5 — deck uploaded, picked up automatically');
+  await wait(900);
+
+  current = 1;
+  showPanel(1);
+  updateRail('Stage 2 of 5 — routing to the right approver');
+  runRouting();
+  await wait(1700);
+
+  current = 2;
+  showPanel(2);
+  updateRail('Stage 3 of 5 — waiting on approver decision');
+  btn.textContent = 'Waiting on approver…';
+  running = false;
+}
+
+async function runAfterDecision(){
+  running = true;
+  const btn = document.getElementById('next-btn');
+
+  current = 3;
+  showPanel(3);
+  updateRail('Stage 4 of 5 — tracking SLA response time');
+  runSLA();
+  await wait(1700);
+
+  current = 4;
+  showPanel(4);
+  showOutcome();
+  updateRail('Stage 5 of 5 — workflow complete');
+
+  btn.disabled = false;
+  btn.textContent = 'Run again';
+  btn.onclick = reset;
+  running = false;
+}
+
+function reset(skipUI){
+  running = false;
+  current = 0;
+  decision = null;
+  showPanel(0);
+  document.getElementById('filecard').classList.remove('matched-pulse');
+  document.querySelectorAll('.dbtn').forEach(b=>{ b.style.opacity = 1; b.style.fontWeight = '400'; });
+  if (!skipUI){
+    updateRail('Ready');
+    const btn = document.getElementById('next-btn');
+    btn.disabled = false;
+    btn.textContent = 'Run workflow →';
+    btn.onclick = runUntilDecision;
+  }
+}
+
+reset();
+</script>
+</body>
+</html>
